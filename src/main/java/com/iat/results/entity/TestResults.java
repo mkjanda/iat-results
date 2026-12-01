@@ -1,0 +1,138 @@
+package com.iat.results.entity;
+
+import java.io.Serializable;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Base64;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Lob;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "results")
+public class TestResults implements Serializable {
+
+	public static final int ENCRYPTED_CIPHER_LENGTH = 256;
+
+	public static final int TAG_LENGTH = 16;
+
+	public static final int NONCE_LENGTH = 12;
+
+	private static final int HEADER_LENGTH = ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH + NONCE_LENGTH;
+
+	@Id
+	@Column(name = "ResultID", nullable = false, columnDefinition = "INT UNSIGNED")
+	private Long resultId;
+
+	@Column(name = "TestID", nullable = false, columnDefinition = "INT UNSIGNED")
+	private Long testId;
+
+	@Column(name = "admin_time", nullable = false)
+	private LocalDateTime adminTime = LocalDateTime.now();
+
+	@Lob
+	@Column(name = "results", nullable = false, columnDefinition = "MEDIUMBLOB")
+	private byte[] results;
+
+	@Column(name = "encrypted_cipher", length = 512)
+	private byte[] encryptedCipher;
+
+	@Column(name = "tag", length = 512)
+	private byte[] tag;
+
+	@Column(name = "nonce", length = 512)
+	private byte[] nonce;
+
+	public void setFromBase64(long resultId, String base64) {
+		byte[] decoded = Base64.getDecoder().decode(base64);
+		if (decoded.length < HEADER_LENGTH) {
+			throw new IllegalArgumentException(
+					"Decoded payload must be at least " + HEADER_LENGTH + " bytes, but was " + decoded.length);
+		}
+		this.resultId = resultId;
+		this.encryptedCipher = Arrays.copyOfRange(decoded, 0, ENCRYPTED_CIPHER_LENGTH);
+		this.tag = Arrays.copyOfRange(decoded, ENCRYPTED_CIPHER_LENGTH, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH);
+		this.nonce = Arrays.copyOfRange(decoded, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH, HEADER_LENGTH);
+		this.results = Arrays.copyOfRange(decoded, HEADER_LENGTH, decoded.length);
+	}
+
+	public String toBase64() {
+		requireLength(encryptedCipher, ENCRYPTED_CIPHER_LENGTH, "encryptedCipher");
+		requireLength(tag, TAG_LENGTH, "tag");
+		requireLength(nonce, NONCE_LENGTH, "nonce");
+		byte[] resultsBytes = results == null ? new byte[0] : results;
+		byte[] combined = new byte[HEADER_LENGTH + resultsBytes.length];
+		System.arraycopy(encryptedCipher, 0, combined, 0, ENCRYPTED_CIPHER_LENGTH);
+		System.arraycopy(tag, 0, combined, ENCRYPTED_CIPHER_LENGTH, TAG_LENGTH);
+		System.arraycopy(nonce, 0, combined, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH, NONCE_LENGTH);
+		System.arraycopy(resultsBytes, 0, combined, HEADER_LENGTH, resultsBytes.length);
+		return Base64.getEncoder().encodeToString(combined);
+	}
+
+	public Long getResultId() {
+		return resultId;
+	}
+
+	public void setResultId(Long resultId) {
+		this.resultId = resultId;
+	}
+
+	public Long getTestId() {
+		return testId;
+	}
+
+	public void setTestId(Long testId) {
+		this.testId = testId;
+	}
+
+	public LocalDateTime getAdminTime() {
+		return adminTime;
+	}
+
+	public void setAdminTime(LocalDateTime adminTime) {
+		this.adminTime = adminTime;
+	}
+
+	public byte[] getResults() {
+		return results;
+	}
+
+	public void setResults(byte[] results) {
+		this.results = results;
+	}
+
+	public byte[] getEncryptedCipher() {
+		return encryptedCipher;
+	}
+
+	public void setEncryptedCipher(byte[] encryptedCipher) {
+		this.encryptedCipher = encryptedCipher;
+	}
+
+	public byte[] getTag() {
+		return tag;
+	}
+
+	public void setTag(byte[] tag) {
+		this.tag = tag;
+	}
+
+	public byte[] getNonce() {
+		return nonce;
+	}
+
+	public void setNonce(byte[] nonce) {
+		this.nonce = nonce;
+	}
+
+	private static void requireLength(byte[] value, int expected, String name) {
+		if (value == null || value.length != expected) {
+			int actual = value == null ? 0 : value.length;
+			throw new IllegalStateException(name + " must be " + expected + " bytes, but was " + actual);
+		}
+	}
+
+}
