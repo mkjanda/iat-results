@@ -1,6 +1,7 @@
 package com.iat.results.dto;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonGetter;
 
 public class ResultResponse {
     private long resultId;
@@ -11,5 +12,20 @@ public class ResultResponse {
         this.resultId = resultId;
         this.payload = payload;
         this.adminTime = adminTime;
+    }
+
+    @JsonGetter("resultId")
+    public long getResultId() {
+        return resultId;
+    }
+
+    @JsonGetter("payload")
+    public String getPayload() {
+        return payload;
+    }
+
+    @JsonGetter("adminTime")
+    public LocalDateTime getAdminTime() {
+        return adminTime;
     }
 }

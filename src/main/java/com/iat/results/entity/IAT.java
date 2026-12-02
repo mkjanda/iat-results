@@ -1,0 +1,167 @@
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package com.iat.results.entity;
+
+/**
+ *
+ * @author Michael Janda
+ */
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Lob;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Basic;
+import jakarta.persistence.Index;
+
+
+@Entity
+@Table(name = "tests", indexes = {
+    @Index(name = "tests", columnList = "client_id, test_name")
+})
+public class IAT implements java.io.Serializable {
+    private static final long serialVersionUID = 1;
+    private long id = -1, clientId = -1; 
+    private int numAdministrations = 0, testSizeKB = 0, resultFormat, numElements = -1;
+    private String testName, aesCode, redirectOnComplete;
+    private boolean alternate = false, alternated = false;
+    private byte[] deploymentDescriptor;
+    private String version;
+
+    public IAT() {}
+  
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name="TestID")
+    public long getId() {
+        return this.id;
+    }
+
+    public void setId(long val) {
+        this.id = val;
+    }
+
+    @Basic
+    @Column(name = "test_name")
+    public String getTestName() {
+        return this.testName;
+    }
+
+    public void setTestName(String val) {
+        this.testName = val;
+    }
+
+    @Basic
+    @Column(name = "client_id")
+    public long getClientId() {
+        return this.clientId;
+    }
+    public void setClientId(long val) {
+        this.clientId = val;
+    }
+
+    @Basic
+    @Column(name = "num_administrations")
+    public int getNumAdministrations() {
+        return this.numAdministrations;
+    }
+
+    public void setNumAdministrations(int val) {
+        this.numAdministrations = val;
+    }
+
+    @Basic
+    @Column(name = "test_size_kb")
+    public int getTestSizeKB() {
+        return this.testSizeKB;
+    }
+
+    public void setTestSizeKB(int val) {
+        this.testSizeKB = val;
+    }
+
+    @Basic
+    @Column(name = "alternate")
+    public boolean isAlternate() {
+        return this.alternate;
+    }
+
+
+    public void setAlternate(boolean val) {
+        this.alternate = val;
+    }
+
+    @Basic
+    @Column(name="version")
+    public String getVersion() {
+        return this.version;
+    }
+    public void setVersion(String val) {
+        this.version = val;
+    }
+    
+    @Basic
+    @Column(name = "result_format")
+    public int getResultFormat() {
+        return this.resultFormat;
+    }
+
+    public void setResultFormat(int val) {
+        this.resultFormat = val;
+    }
+
+    @Lob
+    @Column(name = "aes_code")
+    public String getAESCode() {
+        return this.aesCode;
+    }
+
+    public void setAESCode(String val) {
+        this.aesCode = val;
+    }
+
+    @Lob
+    @Column(name = "deployment_descriptor")
+    public byte[] getDeploymentDescriptor() {
+        return this.deploymentDescriptor;
+    }
+
+    public void setDeploymentDescriptor(byte[] val) {
+        this.deploymentDescriptor = val;
+    }
+
+    @Basic
+    @Column(name = "alternated")
+    public boolean getAlternated() {
+        return this.alternated;
+    }
+
+    public void setAlternated(boolean val) {
+        this.alternated = val;
+    }
+    
+    @Basic
+    @Column(name = "redirect_on_complete")
+    public String getRedirectOnComplete() {
+        return this.redirectOnComplete;
+    }
+    public void setRedirectOnComplete(String val) {
+        this.redirectOnComplete = val;
+    }
+    
+    @Basic
+    @Column(name = "num_elems")
+    public int getNumElements() {
+        return this.numElements;
+    }
+    public void setNumElements(int val) {
+        this.numElements = val;
+    }
+    
+}
