@@ -49,6 +49,10 @@ public abstract class JpaRepository<I extends Serializable, E extends Serializab
 	}
 
 	public E update(E entity) {
+		return merge(entity);
+	}
+
+	public E merge(E entity) {
 		return entityManager.merge(entity);
 	}
 

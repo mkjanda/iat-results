@@ -24,10 +24,10 @@ public class TestResults implements Serializable {
 	private static final int HEADER_LENGTH = ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH + NONCE_LENGTH;
 
 	@Id
-	@Column(name = "ResultID", nullable = false, columnDefinition = "INT UNSIGNED")
+	@Column(name = "ResultID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	private Long resultId;
 
-	@Column(name = "TestID", nullable = false, columnDefinition = "INT UNSIGNED")
+	@Column(name = "TestID", nullable = false, columnDefinition = "BIGSINT UNSIGNED")
 	private Long testId;
 
 	@Column(name = "admin_time", nullable = false)

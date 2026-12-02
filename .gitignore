@@ -34,3 +34,4 @@ build/
 
 ### Local configuration ###
 src/main/resources/application.properties
+iat-results-service.code-workspace

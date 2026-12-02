@@ -3,24 +3,33 @@ package com.iat.results.service;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import com.iat.results.repository.ResultIdempotencyRepository;
 import com.iat.results.entity.TestResults;
-import com.iat.results.repository.TestRepository;
+import com.iat.results.repository.TestResultsRepository;
 
 
 @Service
-public class Repositories implements IRepositories {
+public class Repositories {
 
 	@Autowired
-	private TestRepository testRepository;
+	private TestResultsRepository testResultsRepository;
+	@Autowired 
+	private ResultIdempotencyRepository resultIdempotencyRepository;
 
-	@Override
-	public TestResults getTest(Long resultId) {
-		return testRepository.get(resultId);
+	public TestResults getResultByResultId(Long resultId) {
+		return testResultsRepository.get(resultId);
 	}
 
-	@Override
-	public TestResults mergeTest(TestResults testResults) {
-		return testRepository.update(testResults);
+	public void mergeResult(TestResults testResults) {
+		testResultsRepository.merge(testResults);
+	}
+
+	public boolean keyExists(String idempotencyKey, Long clientId) {
+		return resultIdempotencyRepository.keyExists(idempotencyKey, clientId);
+	}
+
+	public void saveKey(String idempotencyKey, Long clientId, Long resultId) {
+		resultIdempotencyRepository.saveKey(idempotencyKey, clientId, resultId);
 	}
 
 }
