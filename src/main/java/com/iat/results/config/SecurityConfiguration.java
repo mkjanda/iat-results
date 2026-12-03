@@ -16,9 +16,9 @@ import org.springframework.beans.factory.annotation.Value;
 
 @Configuration
 @EnableWebSecurity
-@PropertySource("classpath:application.properties")
+@PropertySource("classpath:application.yaml")
 public class SecurityConfiguration {
-    @Value("${security.oauth2.secret}")
+    @Value("${spring.security.oauth2.secret}")
     private String secret;
 
     @Bean

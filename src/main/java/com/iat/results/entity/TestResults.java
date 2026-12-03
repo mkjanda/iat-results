@@ -27,7 +27,7 @@ public class TestResults implements Serializable {
 	@Column(name = "ResultID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	private Long resultId;
 
-	@Column(name = "TestID", nullable = false, columnDefinition = "BIGSINT UNSIGNED")
+	@Column(name = "TestID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	private Long testId;
 
 	@Column(name = "admin_time", nullable = false)
