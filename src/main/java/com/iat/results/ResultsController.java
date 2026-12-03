@@ -20,25 +20,16 @@ public class ResultsController {
     @Autowired
     private Repositories repositories;
 
-    @PostMapping("/results/{resultId}")
+    @PostMapping("/results")
     public ResponseEntity<ResultResponse> postResults(@RequestHeader("Idempotency-Key") String idempotencyKey,
-            @PathVariable long resultId, @RequestBody CreateResultRequest request, Authentication authentication)
+            @RequestBody CreateResultRequest request, Authentication authentication)
             throws Exception {
         Jwt jwt = (Jwt) authentication.getPrincipal();
         Long clientId = jwt.getClaim("client_id");
-        boolean keyExists = repositories.keyExists(idempotencyKey, clientId);
-        TestResults testResults = null;
-        if (keyExists) {
-            testResults = repositories.getResultById(resultId);
-            return ResponseEntity.ok(
-                    new ResultResponse(testResults.getResultId(), testResults.toBase64(), testResults.getAdminTime()));
-        } else {
-            testResults = new TestResults();
-            testResults.setFromBase64(request.getTestId(), request.getPayload());
-            testResults = repositories.storeResultPost(idempotencyKey, clientId, testResults);
-            return ResponseEntity.status(HttpStatus.CREATED).body(
-                    new ResultResponse(testResults.getResultId(), testResults.toBase64(), testResults.getAdminTime()));
-        }
+        TestResults testResults = new TestResults();
+        testResults.setFromBase64(request.getTestId(), request.getPayload());
+        testResults = repositories.storeResultPost(idempotencyKey, clientId, testResults);
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                new ResultResponse(testResults.getResultId(), testResults.toBase64(), testResults.getAdminTime()));
     }
-
 }
