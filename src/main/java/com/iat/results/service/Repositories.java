@@ -36,12 +36,8 @@ public class Repositories {
 		return resultIdempotencyRepository.keyExists(idempotencyKey, clientId);
 	}
 
-	public void saveKey(String idempotencyKey, Long clientId, Long resultId) {
-		resultIdempotencyRepository.saveKey(idempotencyKey, clientId, resultId);
-	}
-
 	@Transactional
-	public TestResults storeResultPost(String idempotencyKey, Long clientId, Long resultId, TestResults testResults) {
+	public TestResults storeResultPost(String idempotencyKey, Long clientId, TestResults testResults) {
 		IAT test = testRepository.get(testResults.getTestId());
 		if (test == null) {
 			throw new NoSuchTestException("Test not found");
@@ -51,14 +47,14 @@ public class Repositories {
 		}
 		ResultIdempotency resultIdempotency = resultIdempotencyRepository.get(new ResultIdempotency.Key(idempotencyKey, clientId));
 		if (resultIdempotency != null) {
-			if (resultIdempotency.getResultId() != resultId) {
-				throw new IdempotencyConflictException("Idempotency key already exists for result " + resultIdempotency.getResultId());
+			if (resultIdempotency.getTestId() != testResults.getTestId()) {
+				throw new IdempotencyConflictException("Idempotency key already exists for test  " + resultIdempotency.getTestId());
 			} else {
 				return testResultsRepository.get(resultIdempotency.getResultId());
 			}
 		}
-		resultIdempotencyRepository.saveKey(idempotencyKey, clientId, resultId);
-		return testResultsRepository.merge(testResults);
+		testResults = testResultsRepository.merge(testResults);
+		resultIdempotencyRepository.add(new ResultIdempotency(idempotencyKey, clientId, testResults.getResultId(), testResults.getTestId()));
+		return testResults;
 	}
-
 }

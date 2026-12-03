@@ -57,13 +57,13 @@ class ResultsControllerTest {
 
     @Test
     @Disabled("No idempotency key exist in database")
-    void validPayloadReturns200() throws Exception {
+    void validPayloadReturns201() throws Exception {
         String B64 = Base64.getEncoder().encodeToString(new byte[284]);
         mockMvc.perform(post("/results/1")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("Authorization", "Bearer " + validJwt()) // see note
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("\"resultId\":1,\"testId\":1357,\"payload\":\"" + B64 + "\"")).andExpect(status().isOk());
+                .content("\"resultId\":1,\"testId\":1357,\"payload\":\"" + B64 + "\"")).andExpect(status().isCreated());
     }
 
     @Test 

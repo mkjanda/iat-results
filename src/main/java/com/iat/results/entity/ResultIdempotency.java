@@ -3,7 +3,7 @@ package com.iat.results.entity;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
-
+import java.time.temporal.ChronoUnit;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -26,8 +26,15 @@ public class ResultIdempotency implements Serializable {
 	@Column(name = "result_id", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	private Long resultId;
 
+	@Column(name = "test_id", nullable = false, columnDefinition = "BIGINT UNSIGNED")
+	private Long testId;
+
+
 	@Column(name = "created_at", nullable = false, columnDefinition = "TIMESTAMP")
 	private Instant createdAt = Instant.now();
+
+	@Column(name = "expires_at", nullable = false, columnDefinition = "TIMESTAMP")
+	private Instant expiresAt = Instant.now().plus(1, ChronoUnit.HOURS);	
 
 	public String getIdempotencyKey() {
 		return idempotencyKey;
@@ -36,7 +43,7 @@ public class ResultIdempotency implements Serializable {
 	public ResultIdempotency() {
 	}
 
-	public ResultIdempotency(String idempotencyKey, Long clientId, Long resultId) {
+	public ResultIdempotency(String idempotencyKey, Long clientId, Long resultId, Long testId) {
 		this.idempotencyKey = idempotencyKey;
 		this.clientId = clientId;
 		this.resultId = resultId;
@@ -69,6 +76,22 @@ public class ResultIdempotency implements Serializable {
 
 	public void setCreatedAt(Instant createdAt) {
 		this.createdAt = createdAt;
+	}
+
+	public Long getTestId() {
+		return testId;
+	}
+
+	public void setTestId(Long testId) {
+		this.testId = testId;
+	}
+
+	public Instant getExpiresAt() {
+		return expiresAt;
+	}
+
+	public void setExpiresAt(Instant expiresAt) {
+		this.expiresAt = expiresAt;
 	}
 
 	public static class Key implements Serializable {

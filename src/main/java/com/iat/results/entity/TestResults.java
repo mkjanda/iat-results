@@ -46,14 +46,13 @@ public class TestResults implements Serializable {
 	@Column(name = "nonce", length = 512)
 	private byte[] nonce;
 
-	public void setFromBase64(long resultId, long testId, String base64) {
+	public void setFromBase64(long testId, String base64) {
 		byte[] decoded = Base64.getDecoder().decode(base64);
 		if (decoded.length < HEADER_LENGTH) {
 			throw new IllegalArgumentException(
 					"Decoded payload must be at least " + HEADER_LENGTH + " bytes, but was " + decoded.length);
 		}
 		this.testId = testId;
-		this.resultId = resultId;
 		this.encryptedCipher = Arrays.copyOfRange(decoded, 0, ENCRYPTED_CIPHER_LENGTH);
 		this.tag = Arrays.copyOfRange(decoded, ENCRYPTED_CIPHER_LENGTH, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH);
 		this.nonce = Arrays.copyOfRange(decoded, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH, HEADER_LENGTH);

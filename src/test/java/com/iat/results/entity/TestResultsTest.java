@@ -16,7 +16,7 @@ class TestResultsTest {
 
         var results = new TestResults();
         assertThrows(IllegalArgumentException.class,
-            () -> results.setFromBase64(1L, 1L, b64));
+            () -> results.setFromBase64(1L, b64));
     }
 
     @Test
@@ -25,7 +25,7 @@ class TestResultsTest {
         String b64 = Base64.getEncoder().encodeToString(exact);
 
         var results = new TestResults();
-        results.setFromBase64(1L,1L, b64);
+        results.setFromBase64(1, b64);
 
         assertEquals(TestResults.ENCRYPTED_CIPHER_LENGTH, results.getEncryptedCipher().length);
         assertEquals(TestResults.TAG_LENGTH, results.getTag().length);
