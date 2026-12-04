@@ -2,7 +2,7 @@ package com.iat.results.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
-
+import java.util.List;
 import com.iat.results.repository.ResultIdempotencyRepository;
 import com.iat.results.repository.TestRepository;
 import com.iat.results.entity.TestResults;
@@ -56,5 +56,16 @@ public class Repositories {
 		testResults = testResultsRepository.merge(testResults);
 		resultIdempotencyRepository.add(new ResultIdempotency(idempotencyKey, clientId, testResults.getResultId(), testResults.getTestId()));
 		return testResults;
+	}
+
+
+	@Transactional
+	public IAT getTestById(Long testId) {
+		return testRepository.get(testId);
+	}
+
+	@Transactional
+	public List<TestResults> getTestResultsByTestId(Long testId) {
+		return testResultsRepository.getByTestId(testId);
 	}
 }
