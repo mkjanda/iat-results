@@ -28,7 +28,7 @@ import jakarta.persistence.Index;
 public class IAT implements java.io.Serializable {
     private static final long serialVersionUID = 1;
     private long id = -1, clientId = -1; 
-    private int numAdministrations = 0, testSizeKB = 0, resultFormat, numElements = -1;
+    private Integer numAdministrations, testSizeKB, resultFormat, numElements;
     private String testName, aesCode, redirectOnComplete;
     private boolean alternate = false, alternated = false;
     private byte[] deploymentDescriptor;
@@ -68,21 +68,21 @@ public class IAT implements java.io.Serializable {
 
     @Basic
     @Column(name = "num_administrations")
-    public int getNumAdministrations() {
+    public Integer getNumAdministrations() {
         return this.numAdministrations;
     }
 
-    public void setNumAdministrations(int val) {
+    public void setNumAdministrations(Integer val) {
         this.numAdministrations = val;
     }
 
     @Basic
     @Column(name = "test_size_kb")
-    public int getTestSizeKB() {
+    public Integer getTestSizeKB() {
         return this.testSizeKB;
     }
 
-    public void setTestSizeKB(int val) {
+    public void setTestSizeKB(Integer val) {
         this.testSizeKB = val;
     }
 
@@ -108,11 +108,11 @@ public class IAT implements java.io.Serializable {
     
     @Basic
     @Column(name = "result_format")
-    public int getResultFormat() {
+    public Integer getResultFormat() {
         return this.resultFormat;
     }
 
-    public void setResultFormat(int val) {
+    public void setResultFormat(Integer val) {
         this.resultFormat = val;
     }
 
@@ -157,10 +157,10 @@ public class IAT implements java.io.Serializable {
     
     @Basic
     @Column(name = "num_elems")
-    public int getNumElements() {
+    public Integer getNumElements() {
         return this.numElements;
     }
-    public void setNumElements(int val) {
+    public void setNumElements(Integer val) {
         this.numElements = val;
     }
     

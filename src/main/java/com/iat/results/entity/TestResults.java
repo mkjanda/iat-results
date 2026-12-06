@@ -7,6 +7,8 @@ import java.util.Base64;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
@@ -23,12 +25,9 @@ public class TestResults implements Serializable {
 
 	static final int HEADER_LENGTH = ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH + NONCE_LENGTH;
 
-	@Id
-	@Column(name = "ResultID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	private Long resultId;
 
-	@Column(name = "TestID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
-	private Long testId;
+	private Long testId = -1L;
 
 	@Column(name = "admin_time", nullable = false)
 	private LocalDateTime adminTime = LocalDateTime.now();
@@ -72,6 +71,9 @@ public class TestResults implements Serializable {
 		return Base64.getEncoder().encodeToString(combined);
 	}
 
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Column(name = "ResultID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	public Long getResultId() {
 		return resultId;
 	}
@@ -80,6 +82,7 @@ public class TestResults implements Serializable {
 		this.resultId = resultId;
 	}
 
+	@Column(name = "TestID", nullable = false, columnDefinition = "BIGINT UNSIGNED")
 	public Long getTestId() {
 		return testId;
 	}

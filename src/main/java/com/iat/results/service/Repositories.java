@@ -3,6 +3,7 @@ package com.iat.results.service;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.util.List;
+import java.util.Objects;
 import com.iat.results.repository.ResultIdempotencyRepository;
 import com.iat.results.repository.TestRepository;
 import com.iat.results.entity.TestResults;
@@ -47,7 +48,7 @@ public class Repositories {
 		}
 		ResultIdempotency resultIdempotency = resultIdempotencyRepository.get(new ResultIdempotency.Key(idempotencyKey, clientId));
 		if (resultIdempotency != null) {
-			if (resultIdempotency.getTestId() != testResults.getTestId()) {
+			if (!Objects.equals(resultIdempotency.getTestId(), testResults.getTestId())) {
 				throw new IdempotencyConflictException("Idempotency key already exists for test  " + resultIdempotency.getTestId());
 			} else {
 				return testResultsRepository.get(resultIdempotency.getResultId());

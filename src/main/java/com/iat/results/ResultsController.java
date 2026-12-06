@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import com.iat.results.entity.IAT;
+import java.util.ArrayList;
 
 @RestController
 public class ResultsController {
@@ -60,11 +61,11 @@ public class ResultsController {
         Long clientId = jwt.getClaim("client_id");
         List<TestResults> testResults = repositories.getTestResultsByTestId(testId);
         if (testResults == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            return ResponseEntity.ok(new ArrayList<ResultResponse>());
         }
         IAT test = repositories.getTestById(testId);
         if (test == null || test.getClientId() != clientId) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            return ResponseEntity.ok(new ArrayList<ResultResponse>());
         }
         return ResponseEntity.ok(testResults.stream().map(ResultResponse::new).collect(Collectors.toList()));
     }

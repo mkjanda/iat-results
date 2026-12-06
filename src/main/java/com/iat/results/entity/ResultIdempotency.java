@@ -47,6 +47,7 @@ public class ResultIdempotency implements Serializable {
 		this.idempotencyKey = idempotencyKey;
 		this.clientId = clientId;
 		this.resultId = resultId;
+		this.testId = testId;
 	}
 
 

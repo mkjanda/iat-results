@@ -6,7 +6,10 @@ import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.persistence.EntityManager;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,6 +28,9 @@ class ResultsControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private EntityManager entityManager;
+
     @Value("${spring.security.oauth2.secret}")
     private String secret;
 
@@ -33,11 +39,11 @@ class ResultsControllerTest {
         String shortB64 = Base64.getEncoder()
                 .encodeToString(new byte[283]); 
 
-        mockMvc.perform(post("/results/1")
+        mockMvc.perform(post("/results")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("Authorization", "Bearer " + validJwt()) // see note
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"resultId\":1,\"payload\":\"" + shortB64 + "\"}"))
+                .content("{\"testId\":1357,\"payload\":\"" + shortB64 + "\"}"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -56,36 +62,59 @@ class ResultsControllerTest {
 
 
     @Test
-    @Disabled("No idempotency key exist in database")
     void validPayloadReturns201() throws Exception {
         String B64 = Base64.getEncoder().encodeToString(new byte[284]);
-        mockMvc.perform(post("/results/1")
+        mockMvc.perform(post("/results")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("Authorization", "Bearer " + validJwt()) // see note
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("\"resultId\":1,\"testId\":1357,\"payload\":\"" + B64 + "\"")).andExpect(status().isCreated());
+                .content("{\"testId\":1357,\"payload\":\"" + B64 + "\"}")).andExpect(status().isCreated());
     }
 
     @Test 
-    @Disabled("No test id exist in database")
     void invalidTestIdReturns404() throws Exception {
         String B64 = Base64.getEncoder().encodeToString(new byte[284]);
-        mockMvc.perform(post("/results/1")
+        mockMvc.perform(post("/results")
                 .header("Idempotency-Key", UUID.randomUUID().toString())
                 .header("Authorization", "Bearer " + validJwt()) // see note
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("\"resultId\":1,\"testId\":666,\"payload\":\"" + B64 + "\"")).andExpect(status().isOk());
+                .content("{\"testId\":0,\"payload\":\"" + B64 + "\"}")).andExpect(status().isNotFound());
     }
     
     @Test 
-    @Disabled("Idempotency key already exists in database")
     void idempotencyConflictReturns409() throws Exception {
         String B64 = Base64.getEncoder().encodeToString(new byte[284]);
-        mockMvc.perform(post("/results/1")
-                .header("Idempotency-Key", UUID.randomUUID().toString())
+        String idempotencyKey = UUID.randomUUID().toString();
+        List<Long> testIds = entityManager.createQuery(
+                "select test.id from IAT test where test.clientId = 1", Long.class)
+                .setMaxResults(2)
+                .getResultList();
+        mockMvc.perform(post("/results")
+                .header("Idempotency-Key", idempotencyKey)
                 .header("Authorization", "Bearer " + validJwt()) // see note
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("\"resultId\":1,\"testId\":1357,\"payload\":\"" + B64 + "\"")).andExpect(status().isOk());
+                .content("{\"testId\":" + testIds.get(0) + ",\"payload\":\"" + B64 + "\"}")).andExpect(status().isCreated());
+        mockMvc.perform(post("/results")
+                .header("Idempotency-Key", idempotencyKey)
+                .header("Authorization", "Bearer " + validJwt()) // see note
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"testId\":" + testIds.get(1) + ",\"payload\":\"" + B64 + "\"}")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void validRepostReturns201() throws Exception {
+        String B64 = Base64.getEncoder().encodeToString(new byte[284]);
+        String idempotencyKey = UUID.randomUUID().toString();
+        mockMvc.perform(post("/results")
+                .header("Idempotency-Key", idempotencyKey)
+                .header("Authorization", "Bearer " + validJwt()) // see note
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"testId\":1357,\"payload\":\"" + B64 + "\"}")).andExpect(status().isCreated());
+        mockMvc.perform(post("/results")
+                .header("Idempotency-Key", idempotencyKey)
+                .header("Authorization", "Bearer " + validJwt()) // see note
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"testId\":1357,\"payload\":\"" + B64 + "\"}")).andExpect(status().isCreated());
     }
 
     private static String b64(String s) {
