@@ -33,5 +33,5 @@ build/
 .vscode/
 
 ### Local configuration ###
-src/main/resources/application.properties
 iat-results-service.code-workspace
+src/main/resources/application.yaml

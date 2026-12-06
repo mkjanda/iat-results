@@ -7,13 +7,13 @@ import java.util.Objects;
 import com.iat.results.repository.ResultIdempotencyRepository;
 import com.iat.results.repository.TestRepository;
 import com.iat.results.entity.TestResults;
+import com.iat.results.exception.ForbiddenException;
+import com.iat.results.exception.IdempotencyConflictException;
+import com.iat.results.exception.NoSuchTestException;
 import com.iat.results.repository.TestResultsRepository;
 import org.springframework.transaction.annotation.Transactional;
 import com.iat.results.entity.ResultIdempotency;
-import com.iat.results.exceptions.IdempotencyConflictException;
 import com.iat.results.entity.IAT;
-import com.iat.results.exceptions.NoSuchTestException;
-import com.iat.results.exceptions.ForbiddenException;
 
 @Service
 public class Repositories {
@@ -59,6 +59,11 @@ public class Repositories {
 		return testResults;
 	}
 
+	@Transactional
+	public long getTestResultsCount(Long testId) {
+		return testResultsRepository.getTestResultsCount(testId);
+	}
+
 
 	@Transactional
 	public IAT getTestById(Long testId) {
@@ -66,7 +71,24 @@ public class Repositories {
 	}
 
 	@Transactional
-	public List<TestResults> getTestResultsByTestId(Long testId) {
-		return testResultsRepository.getByTestId(testId);
+	public List<TestResults> getTestResults(Long testId, Long clientId, int page, int size) {
+		IAT test = testRepository.get(testId);
+		if (test == null || !Objects.equals(clientId, test.getClientId())) {
+			return null;
+		}
+		return testResultsRepository.getByTestId(testId, page, size);
+	}
+
+	@Transactional
+	public TestResults getTestResult(Long resultId, Long clientId) {
+		TestResults result = testResultsRepository.get(resultId);
+		if (result == null) {
+			return null;
+		}
+		IAT test = testRepository.get(result.getTestId());
+		if (test == null || !Objects.equals(clientId, test.getClientId())) {
+			return null;
+		}
+		return result;
 	}
 }

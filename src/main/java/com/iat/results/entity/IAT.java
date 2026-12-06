@@ -27,7 +27,7 @@ import jakarta.persistence.Index;
 })
 public class IAT implements java.io.Serializable {
     private static final long serialVersionUID = 1;
-    private long id = -1, clientId = -1; 
+    private Long id = -1L, clientId = -1L; 
     private Integer numAdministrations, testSizeKB, resultFormat, numElements;
     private String testName, aesCode, redirectOnComplete;
     private boolean alternate = false, alternated = false;
@@ -39,11 +39,11 @@ public class IAT implements java.io.Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="TestID")
-    public long getId() {
+    public Long getId() {
         return this.id;
     }
 
-    public void setId(long val) {
+    public void setId(Long val) {
         this.id = val;
     }
 
@@ -59,10 +59,10 @@ public class IAT implements java.io.Serializable {
 
     @Basic
     @Column(name = "client_id")
-    public long getClientId() {
+    public Long getClientId() {
         return this.clientId;
     }
-    public void setClientId(long val) {
+    public void setClientId(Long val) {
         this.clientId = val;
     }
 

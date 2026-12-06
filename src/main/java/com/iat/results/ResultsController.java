@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
 import com.iat.results.entity.IAT;
 import java.util.ArrayList;
+import com.iat.results.dto.ResultPage;
 
 @RestController
 public class ResultsController {
@@ -43,12 +44,12 @@ public class ResultsController {
     public ResponseEntity<ResultResponse> getResult(@PathVariable long resultId,  Authentication authentication) {
         Jwt jwt = (Jwt) authentication.getPrincipal();
         Long clientId = jwt.getClaim("client_id");
-        TestResults testResults = repositories.getResultById(resultId);
+        TestResults testResults = repositories.getTestResult(resultId, clientId);
         if (testResults == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         IAT test = repositories.getTestById(testResults.getTestId());
-        if (test == null || test.getClientId() != clientId) {
+        if (test == null || clientId != test.getClientId()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
         return ResponseEntity.ok(
@@ -56,17 +57,19 @@ public class ResultsController {
     }
 
     @GetMapping("/results")
-    public ResponseEntity<List<ResultResponse>> getResults(@RequestParam("testId") Long testId, Authentication authentication) {
+    public ResponseEntity<ResultPage<ResultResponse>> getResults(@RequestParam("testId") Long testId, @RequestParam(name="page", defaultValue="0") int page, 
+            @RequestParam(name="size", defaultValue = "20") int size, Authentication authentication) {
         Jwt jwt = (Jwt) authentication.getPrincipal();
         Long clientId = jwt.getClaim("client_id");
-        List<TestResults> testResults = repositories.getTestResultsByTestId(testId);
+        List<TestResults> testResults = repositories.getTestResults(testId, clientId, page, size);
         if (testResults == null) {
-            return ResponseEntity.ok(new ArrayList<ResultResponse>());
+            return ResponseEntity.ok(new ResultPage<ResultResponse>(new ArrayList<ResultResponse>(), page, size, 0));
         }
         IAT test = repositories.getTestById(testId);
-        if (test == null || test.getClientId() != clientId) {
-            return ResponseEntity.ok(new ArrayList<ResultResponse>());
+        if (test == null || !clientId.equals(test.getClientId())) {
+            return ResponseEntity.ok(new ResultPage<ResultResponse>(new ArrayList<ResultResponse>(), page, size, 0));
         }
-        return ResponseEntity.ok(testResults.stream().map(ResultResponse::new).collect(Collectors.toList()));
+        return ResponseEntity.ok(new ResultPage<ResultResponse>(testResults.stream().map(ResultResponse::new).collect(Collectors.toList()), 
+            page, size, repositories.getTestResultsCount(testId)));
     }
 }

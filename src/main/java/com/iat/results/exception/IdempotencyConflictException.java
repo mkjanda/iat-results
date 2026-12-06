@@ -1,4 +1,4 @@
-package com.iat.results.exceptions;
+package com.iat.results.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;

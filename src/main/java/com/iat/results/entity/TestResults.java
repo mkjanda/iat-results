@@ -23,7 +23,7 @@ public class TestResults implements Serializable {
 
 	static final int NONCE_LENGTH = 12;
 
-	static final int HEADER_LENGTH = ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH + NONCE_LENGTH;
+	public static final int HEADER_LENGTH = ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH + NONCE_LENGTH;
 
 	private Long resultId;
 

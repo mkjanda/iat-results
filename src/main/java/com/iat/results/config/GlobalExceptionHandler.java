@@ -2,9 +2,9 @@ package com.iat.results.config;
 
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import com.iat.results.exceptions.ForbiddenException;
-import com.iat.results.exceptions.IdempotencyConflictException;
-import com.iat.results.exceptions.NoSuchTestException;
+import com.iat.results.exception.ForbiddenException;
+import com.iat.results.exception.IdempotencyConflictException;
+import com.iat.results.exception.NoSuchTestException;
 
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.http.ProblemDetail;

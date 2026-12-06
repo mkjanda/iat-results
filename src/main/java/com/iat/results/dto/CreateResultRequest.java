@@ -1,7 +1,18 @@
 package com.iat.results.dto;
 
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.NotBlank;
+
 public class CreateResultRequest implements java.io.Serializable {
+    
+    @NotNull
+    @Positive
     private long testId;
+
+    @NotBlank
+    @Size(min=374, message="Payload must be 280 bytes")
     private String payload;
 
     public CreateResultRequest() {  

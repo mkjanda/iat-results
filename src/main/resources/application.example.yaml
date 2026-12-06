@@ -10,11 +10,11 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/iatserver_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: iat
-    password: vze4bcmipjiQfOwm
+    password: [DATABASE PASSWORD]
     driver-class-name: com.mysql.cj.jdbc.Driver
   security:
     oauth2:
-      secret: IOnceCauthAFishThatWasThisFish!!
+      secret: [OAUTH SECRET FOR JWT]
   jpa:  
     hibernate:
       ddl-auto: none
