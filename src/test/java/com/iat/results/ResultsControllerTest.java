@@ -220,18 +220,19 @@ class ResultsControllerTest {
         Integer resultId3 = JsonPath.read(result3.getResponse().getContentAsString(), "$.resultId");
         mockMvc.perform(get("/results")
                 .param("testId", "1357")
+                .param("size", "1000")
                 .header("Authorization", "Bearer " + validJwt())
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId1 + ")].resultId").value(hasItem(resultId1)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId1 + ")].payload").value(hasItem(B64)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId1 + ")].testId").value(hasItem(1357)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId2 + ")].resultId").value(hasItem(resultId2)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId2 + ")].payload").value(hasItem(B64)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId2 + ")].testId").value(hasItem(1357)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId3 + ")].resultId").value(hasItem(resultId3)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId3 + ")].payload").value(hasItem(B64)))
-                .andExpect(jsonPath("$[?(@.resultId == " + resultId3 + ")].testId").value(hasItem(1357)));
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId1 + ")].resultId").value(hasItem(resultId1)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId1 + ")].payload").value(hasItem(B64)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId1 + ")].testId").value(hasItem(1357)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId2 + ")].resultId").value(hasItem(resultId2)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId2 + ")].payload").value(hasItem(B64)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId2 + ")].testId").value(hasItem(1357)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId3 + ")].resultId").value(hasItem(resultId3)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId3 + ")].payload").value(hasItem(B64)))
+                .andExpect(jsonPath("$.content[?(@.resultId == " + resultId3 + ")].testId").value(hasItem(1357)));
     }
 
     @Test 
@@ -241,7 +242,8 @@ class ResultsControllerTest {
                 .header("Authorization", "Bearer " + validJwt()) 
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
         Long clientId = entityManager.createQuery(
                 "select distinct test.clientId from IAT test where test.clientId <> 1", Long.class)
                 .setMaxResults(1)
@@ -251,9 +253,11 @@ class ResultsControllerTest {
                 .header("Authorization", "Bearer " + validJwtForClient(clientId)) 
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(0));
+                .andExpect(jsonPath("$.content.length()").value(0))
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
+    @Test
     void getResult_unauthenticated_returns401() throws Exception {
         mockMvc.perform(get("/results/1357")
                 .contentType(MediaType.APPLICATION_JSON))
