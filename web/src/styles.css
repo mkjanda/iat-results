@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+body {
+  margin: 0;
+  background: #f3f0e8;
+  color: #1c1915;
+  font-family: 'Segoe UI', Candara, sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+code {
+  font-family: Consolas, 'Courier New', monospace;
+}

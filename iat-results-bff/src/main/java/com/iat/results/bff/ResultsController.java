@@ -11,10 +11,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.iat.results.bff.auth.ClientSession;
 import com.iat.results.bff.client.ResultsServiceClient;
 import com.iat.results.bff.dto.CreateResultRequest;
 import com.iat.results.bff.dto.ResultPage;
 import com.iat.results.bff.dto.ResultResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 public class ResultsController {
@@ -27,35 +30,32 @@ public class ResultsController {
 
 	@PostMapping("/results")
 	public ResponseEntity<ResultResponse> createResult(
-			@RequestHeader(value = "Authorization", required = false) String authorization,
+			HttpServletRequest httpRequest,
 			@RequestHeader("Idempotency-Key") String idempotencyKey,
 			@RequestBody CreateResultRequest request) {
-		requireAuthorization(authorization);
-		return forward(resultsService.createResult(authorization, idempotencyKey, request));
+		return forward(resultsService.createResult(requireBearer(httpRequest), idempotencyKey, request));
 	}
 
 	@GetMapping("/results/{resultId}")
-	public ResponseEntity<ResultResponse> getResult(
-			@RequestHeader(value = "Authorization", required = false) String authorization,
-			@PathVariable long resultId) {
-		requireAuthorization(authorization);
-		return forward(resultsService.getResult(authorization, resultId));
+	public ResponseEntity<ResultResponse> getResult(HttpServletRequest httpRequest, @PathVariable long resultId) {
+		return forward(resultsService.getResult(requireBearer(httpRequest), resultId));
 	}
 
 	@GetMapping("/results")
 	public ResponseEntity<ResultPage<ResultResponse>> listResults(
-			@RequestHeader(value = "Authorization", required = false) String authorization,
+			HttpServletRequest httpRequest,
 			@RequestParam("testId") long testId,
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
-		requireAuthorization(authorization);
-		return forward(resultsService.listResults(authorization, testId, page, size));
+		return forward(resultsService.listResults(requireBearer(httpRequest), testId, page, size));
 	}
 
-	private static void requireAuthorization(String authorization) {
-		if (authorization == null || authorization.isBlank()) {
+	private static String requireBearer(HttpServletRequest request) {
+		String authorization = ClientSession.bearer(request);
+		if (authorization == null) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
 		}
+		return authorization;
 	}
 
 	private static <T> ResponseEntity<T> forward(ResponseEntity<T> downstream) {
