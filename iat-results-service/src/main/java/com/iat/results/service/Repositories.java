@@ -14,6 +14,11 @@ import com.iat.results.repository.TestResultsRepository;
 import org.springframework.transaction.annotation.Transactional;
 import com.iat.results.entity.ResultIdempotency;
 import com.iat.results.entity.IAT;
+import com.iat.results.crypto.StoredBinary;
+import com.iat.results.dto.EncryptionKeyResponse;
+import java.sql.Blob;
+import java.sql.SQLException;
+import java.util.Base64;
 
 @Service
 public class Repositories {
@@ -77,6 +82,61 @@ public class Repositories {
 			return null;
 		}
 		return testResultsRepository.getByTestId(testId, page, size);
+	}
+
+	@Transactional(readOnly = true)
+	public EncryptionKeyResponse getEncryptionKey(Long testId, Long clientId) {
+		IAT test = testRepository.get(testId);
+		if (test == null || !Objects.equals(clientId, test.getClientId())) {
+			return null;
+		}
+		List<?> rows = testRepository.findEncryptionKeyColumns(testId);
+		if (rows.isEmpty()) {
+			return null;
+		}
+		Object[] columns = columnsOf(rows.get(0));
+		if (columns == null || columns.length < 4) {
+			return null;
+		}
+		byte[] saltStored = asBytes(columns[0]);
+		byte[] nonceStored = asBytes(columns[1]);
+		byte[] tagStored = asBytes(columns[2]);
+		byte[] rsaStored = asBytes(columns[3]);
+		boolean expanded = saltStored.length != 16;
+		byte[] salt = StoredBinary.originalBytes(saltStored, 16);
+		byte[] nonce = StoredBinary.originalBytes(nonceStored, 12);
+		byte[] tag = StoredBinary.originalBytes(tagStored, 16);
+		byte[] rsa = expanded ? StoredBinary.originalBytes(rsaStored, -1) : rsaStored;
+		if (salt.length != 16 || nonce.length != 12 || tag.length != 16 || rsa.length == 0) {
+			return null;
+		}
+		Base64.Encoder encoder = Base64.getEncoder();
+		return new EncryptionKeyResponse(testId, encoder.encodeToString(salt), encoder.encodeToString(nonce),
+				encoder.encodeToString(tag), encoder.encodeToString(rsa));
+	}
+
+	private static Object[] columnsOf(Object row) {
+		if (row instanceof Object[] columns) {
+			return columns;
+		}
+		return null;
+	}
+
+	private static byte[] asBytes(Object value) {
+		if (value == null) {
+			return new byte[0];
+		}
+		if (value instanceof byte[] raw) {
+			return raw;
+		}
+		if (value instanceof Blob blob) {
+			try {
+				return blob.getBytes(1, (int) blob.length());
+			} catch (SQLException ex) {
+				throw new IllegalStateException("Could not read an encryption key column", ex);
+			}
+		}
+		throw new IllegalStateException("Unexpected encryption key column type " + value.getClass().getName());
 	}
 
 	@Transactional

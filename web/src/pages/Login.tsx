@@ -48,12 +48,6 @@ export function Login() {
           Open IAT Design and go to the Deploy tab. The key is on the account bar. Use Copy to put it on the
           clipboard.
         </p>
-        <p className="mt-2">
-          The same key is the <span className="font-mono text-xs">IATProductCode</span> value in{' '}
-          <span className="font-mono text-xs">LocalStorage.xml</span> or{' '}
-          <span className="font-mono text-xs">IATDesign.xml</span>, in this folder:
-        </p>
-        <code className="mt-1 block break-all font-mono text-xs">%USERPROFILE%\AppData\Local\IATSoftware</code>
       </div>
       <form className="mt-6 space-y-3" onSubmit={(event) => void submit(event)}>
         <label className="block text-sm font-medium" htmlFor="productKey">

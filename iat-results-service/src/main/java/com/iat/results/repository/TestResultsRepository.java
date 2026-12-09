@@ -14,7 +14,7 @@ public class TestResultsRepository extends JpaRepository<Long, TestResults> {
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         CriteriaQuery<TestResults> query = cb.createQuery(TestResults.class);
         Root<TestResults> root = query.from(TestResults.class);
-        query.select(root).where(cb.equal(root.get("testId"), testId)).orderBy(cb.desc(root.get("adminTime")));
+        query.select(root).where(cb.equal(root.get("testId"), testId)).orderBy(cb.asc(root.get("resultId")));
         return entityManager.createQuery(query).setFirstResult(page * size).setMaxResults(size).getResultList();
     }
 

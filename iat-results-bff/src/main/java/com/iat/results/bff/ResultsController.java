@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.iat.results.bff.auth.ClientSession;
 import com.iat.results.bff.client.ResultsServiceClient;
 import com.iat.results.bff.dto.CreateResultRequest;
+import com.iat.results.bff.dto.EncryptionKeyResponse;
 import com.iat.results.bff.dto.ResultPage;
 import com.iat.results.bff.dto.ResultResponse;
 
@@ -39,6 +40,13 @@ public class ResultsController {
 	@GetMapping("/results/{resultId}")
 	public ResponseEntity<ResultResponse> getResult(HttpServletRequest httpRequest, @PathVariable long resultId) {
 		return forward(resultsService.getResult(requireBearer(httpRequest), resultId));
+	}
+
+	@GetMapping("/results/encryption-key")
+	public ResponseEntity<EncryptionKeyResponse> getEncryptionKey(
+			HttpServletRequest httpRequest,
+			@RequestParam("testId") long testId) {
+		return forward(resultsService.getEncryptionKey(requireBearer(httpRequest), testId));
 	}
 
 	@GetMapping("/results")

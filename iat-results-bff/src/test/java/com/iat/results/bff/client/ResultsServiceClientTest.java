@@ -24,6 +24,7 @@ import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 import com.iat.results.bff.dto.CreateResultRequest;
+import com.iat.results.bff.dto.EncryptionKeyResponse;
 import com.iat.results.bff.dto.ResultPage;
 import com.iat.results.bff.dto.ResultResponse;
 
@@ -75,6 +76,25 @@ class ResultsServiceClientTest {
 
 		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 		assertThat(response.getBody().resultId()).isEqualTo(42);
+		server.verify();
+	}
+
+	@Test
+	void encryptionKeySendsTheTestId() {
+		server.expect(requestTo("http://results.test/results/encryption-key?testId=1357"))
+				.andExpect(method(HttpMethod.GET))
+				.andExpect(header("Authorization", "Bearer token"))
+				.andExpect(queryParam("testId", "1357"))
+				.andRespond(withSuccess("""
+						{"testId":1357,"salt":"c2FsdA==","nonce":"bm9uY2U=","tag":"dGFn","encRsaParams":"Y2lwaGVy"}
+						""", MediaType.APPLICATION_JSON));
+
+		var response = client.getEncryptionKey("Bearer token", 1357);
+
+		EncryptionKeyResponse key = response.getBody();
+		assertThat(key.testId()).isEqualTo(1357);
+		assertThat(key.salt()).isEqualTo("c2FsdA==");
+		assertThat(key.encRsaParams()).isEqualTo("Y2lwaGVy");
 		server.verify();
 	}
 

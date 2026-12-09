@@ -9,6 +9,7 @@ import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
 import com.iat.results.bff.dto.CreateResultRequest;
+import com.iat.results.bff.dto.EncryptionKeyResponse;
 import com.iat.results.bff.dto.ResultPage;
 import com.iat.results.bff.dto.ResultResponse;
 
@@ -24,6 +25,11 @@ public interface ResultsServiceClient {
 	ResponseEntity<ResultResponse> getResult(
 			@RequestHeader("Authorization") String authorization,
 			@PathVariable long resultId);
+
+	@GetExchange("/results/encryption-key")
+	ResponseEntity<EncryptionKeyResponse> getEncryptionKey(
+			@RequestHeader("Authorization") String authorization,
+			@RequestParam("testId") long testId);
 
 	@GetExchange("/results")
 	ResponseEntity<ResultPage<ResultResponse>> listResults(

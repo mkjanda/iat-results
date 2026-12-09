@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useMemo, useState } from 'react'
 
-import { listAllResults, listResults, type ResultResponse } from '../api/results'
+import { getEncryptionKey, listAllResults, listResults, type ResultResponse } from '../api/results'
 import { logout } from '../auth/session'
 import { ResultTable } from '../components/ResultTable'
 import {
@@ -24,9 +24,9 @@ const PAGE_SIZE = 20
 export function Results() {
   const [testIdInput, setTestIdInput] = useState('')
   const [testId, setTestId] = useState<number | null>(null)
+  const [loadId, setLoadId] = useState(0)
   const [page, setPage] = useState(0)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [envelopeText, setEnvelopeText] = useState('')
   const [envelope, setEnvelope] = useState<KeyEnvelope | null>(null)
   const [password, setPassword] = useState('')
   const [privateKey, setPrivateKey] = useState<RsaPrivateKey | null>(null)
@@ -37,7 +37,7 @@ export function Results() {
   const [pendingIds, setPendingIds] = useState<number[] | 'all' | null>(null)
 
   const query = useQuery({
-    queryKey: ['results', testId, page, PAGE_SIZE],
+    queryKey: ['results', testId, page, PAGE_SIZE, loadId],
     queryFn: () => listResults(testId ?? 0, page, PAGE_SIZE),
     enabled: testId != null,
   })
@@ -48,18 +48,28 @@ export function Results() {
   )
   const selected = decrypted.find((row) => row.resultId === selectedId && row.error == null) ?? null
 
-  const loadTest = (event: FormEvent) => {
+  const loadTest = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const parsed = Number(testIdInput)
-    if (!Number.isInteger(parsed) || parsed <= 0) {
+    const field = event.currentTarget.elements.namedItem('testId')
+    const raw = (field instanceof HTMLInputElement ? field.value : testIdInput).trim()
+    if (!/^[1-9][0-9]*$/.test(raw)) {
       setFormError('Enter a positive whole test id.')
       return
     }
+    const parsed = Number(raw)
+    if (!Number.isSafeInteger(parsed)) {
+      setFormError('Enter a positive whole test id.')
+      return
+    }
+    setTestIdInput(raw)
     setFormError(null)
     setTestId(parsed)
+    setLoadId((current) => current + 1)
     setPage(0)
     setSelectedId(null)
     setDecrypted([])
+    setEnvelope(null)
+    setPrivateKey(null)
   }
 
   const requestDecrypt = (target: number[] | 'all') => {
@@ -72,6 +82,11 @@ export function Results() {
     void runDecrypt(target, privateKey)
   }
 
+  const loadEnvelope = async (id: number | null): Promise<KeyEnvelope> => {
+    if (id == null) throw new Error('Load a test first.')
+    return parseKeyEnvelope(JSON.stringify(await getEncryptionKey(id)))
+  }
+
   const unlock = async (event: FormEvent) => {
     event.preventDefault()
     const token = password
@@ -79,7 +94,7 @@ export function Results() {
     setFormError(null)
     setBusy('Unlocking the results key…')
     try {
-      const nextEnvelope = envelope ?? parseKeyEnvelope(envelopeText)
+      const nextEnvelope = envelope ?? (await loadEnvelope(testId))
       const key = await unlockPrivateKey(token, nextEnvelope)
       setEnvelope(nextEnvelope)
       setPrivateKey(key)
@@ -151,11 +166,16 @@ export function Results() {
           Test ID
           <input
             id="testId"
+            name="testId"
             className="mt-1 block w-40 rounded border border-stone-400 bg-white px-3 py-2"
             inputMode="numeric"
-            placeholder="1357"
+            autoComplete="off"
+            placeholder="Test id"
             value={testIdInput}
-            onChange={(event) => setTestIdInput(event.target.value)}
+            onChange={(event) => {
+              setTestIdInput(event.target.value)
+              setFormError(null)
+            }}
           />
         </label>
         <button className="rounded bg-[#1f4e79] px-4 py-2 text-white" type="submit">
@@ -228,24 +248,11 @@ export function Results() {
           <div className="w-full max-w-lg rounded bg-[#f3f0e8] p-5 shadow-lg">
             <h2 className="text-lg font-semibold">Unlock results</h2>
             <p className="mt-2 text-sm leading-6 text-stone-700">
-              The password decrypts the test&apos;s EncRsaParams locally (Argon2id, then AES-GCM). It is not
-              stored and is not sent with the result request.
+              The password decrypts this test&apos;s encryption key in the browser. The password is not sent to
+              the server.
             </p>
-            {envelope == null ? (
-              <label className="mt-4 block text-sm font-medium" htmlFor="envelope">
-                Crypt key (XML or JSON)
-                <textarea
-                  id="envelope"
-                  className="mt-1 h-28 w-full rounded border border-stone-400 bg-white px-3 py-2"
-                  spellCheck={false}
-                  value={envelopeText}
-                  onChange={(event) => setEnvelopeText(event.target.value)}
-                />
-              </label>
-            ) : (
-              <p className="mt-4 text-sm">Using the key envelope already held in this tab.</p>
-            )}
-            <label className="mt-3 block text-sm font-medium" htmlFor="password">
+            {formError ? <p className="mt-3 text-sm text-red-800">{formError}</p> : null}
+            <label className="mt-4 block text-sm font-medium" htmlFor="password">
               Results password
               <input
                 id="password"

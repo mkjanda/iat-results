@@ -14,6 +14,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -255,6 +257,69 @@ class ResultsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(0))
                 .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void getEncryptionKey_ownTest_returnsDecodedEnvelope() throws Exception {
+        MvcResult result = mockMvc.perform(get("/results/encryption-key")
+                .param("testId", "1357")
+                .header("Authorization", "Bearer " + validJwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.testId").value(1357))
+                .andReturn();
+        String body = result.getResponse().getContentAsString();
+        assertEquals(16, Base64.getDecoder().decode(JsonPath.read(body, "$.salt").toString()).length);
+        assertEquals(12, Base64.getDecoder().decode(JsonPath.read(body, "$.nonce").toString()).length);
+        assertEquals(16, Base64.getDecoder().decode(JsonPath.read(body, "$.tag").toString()).length);
+        int rsaLength = Base64.getDecoder().decode(JsonPath.read(body, "$.encRsaParams").toString()).length;
+        assertTrue(rsaLength > 16);
+    }
+
+    @Test
+    void getEncryptionKey_otherClient_returns404() throws Exception {
+        Long clientId = entityManager.createQuery(
+                "select distinct test.clientId from IAT test where test.clientId <> 1", Long.class)
+                .setMaxResults(1)
+                .getSingleResult();
+        mockMvc.perform(get("/results/encryption-key")
+                .param("testId", "1357")
+                .header("Authorization", "Bearer " + validJwtForClient(clientId)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getEncryptionKey_missingTest_returns404() throws Exception {
+        mockMvc.perform(get("/results/encryption-key")
+                .param("testId", "7777777777")
+                .header("Authorization", "Bearer " + validJwt()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getResults_expandedRows_returnInAscendingIdOrder() throws Exception {
+        MvcResult result = mockMvc.perform(get("/results")
+                .param("testId", "1351")
+                .param("size", "20")
+                .header("Authorization", "Bearer " + validJwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4))
+                .andExpect(jsonPath("$.content[0].resultId").value(7468))
+                .andExpect(jsonPath("$.content[1].resultId").value(7470))
+                .andExpect(jsonPath("$.content[2].resultId").value(7471))
+                .andExpect(jsonPath("$.content[3].resultId").value(7473))
+                .andReturn();
+        String payload = JsonPath.read(result.getResponse().getContentAsString(), "$.content[0].payload");
+        assertTrue(Base64.getDecoder().decode(payload).length > 284);
+    }
+
+    @Test
+    void getResults_ordersByAscendingResultId() throws Exception {
+        mockMvc.perform(get("/results")
+                .param("testId", "1357")
+                .param("size", "5")
+                .header("Authorization", "Bearer " + validJwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].resultId").value(7477));
     }
 
     @Test

@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Base64;
 
+import com.iat.results.crypto.StoredBinary;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -59,14 +61,21 @@ public class TestResults implements Serializable {
 	}
 
 	public String toBase64() {
-		requireLength(encryptedCipher, ENCRYPTED_CIPHER_LENGTH, "encryptedCipher");
-		requireLength(tag, TAG_LENGTH, "tag");
-		requireLength(nonce, NONCE_LENGTH, "nonce");
+		boolean expanded = encryptedCipher != null && encryptedCipher.length != ENCRYPTED_CIPHER_LENGTH;
+		byte[] cipher = StoredBinary.originalBytes(encryptedCipher, ENCRYPTED_CIPHER_LENGTH);
+		byte[] tagBytes = StoredBinary.originalBytes(tag, TAG_LENGTH);
+		byte[] nonceBytes = StoredBinary.originalBytes(nonce, NONCE_LENGTH);
 		byte[] resultsBytes = results == null ? new byte[0] : results;
+		if (expanded) {
+			resultsBytes = StoredBinary.originalBytes(resultsBytes, -1);
+		}
+		requireLength(cipher, ENCRYPTED_CIPHER_LENGTH, "encryptedCipher");
+		requireLength(tagBytes, TAG_LENGTH, "tag");
+		requireLength(nonceBytes, NONCE_LENGTH, "nonce");
 		byte[] combined = new byte[HEADER_LENGTH + resultsBytes.length];
-		System.arraycopy(encryptedCipher, 0, combined, 0, ENCRYPTED_CIPHER_LENGTH);
-		System.arraycopy(tag, 0, combined, ENCRYPTED_CIPHER_LENGTH, TAG_LENGTH);
-		System.arraycopy(nonce, 0, combined, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH, NONCE_LENGTH);
+		System.arraycopy(cipher, 0, combined, 0, ENCRYPTED_CIPHER_LENGTH);
+		System.arraycopy(tagBytes, 0, combined, ENCRYPTED_CIPHER_LENGTH, TAG_LENGTH);
+		System.arraycopy(nonceBytes, 0, combined, ENCRYPTED_CIPHER_LENGTH + TAG_LENGTH, NONCE_LENGTH);
 		System.arraycopy(resultsBytes, 0, combined, HEADER_LENGTH, resultsBytes.length);
 		return Base64.getEncoder().encodeToString(combined);
 	}

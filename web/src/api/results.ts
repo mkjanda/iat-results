@@ -27,6 +27,14 @@ export interface ResultPage {
   totalElements: number
 }
 
+export interface EncryptionKeyResponse {
+  testId: number
+  salt: string
+  nonce: string
+  tag: string
+  encRsaParams: string
+}
+
 export async function createResult(
   idempotencyKey: string,
   body: CreateResultRequest,
@@ -43,6 +51,11 @@ export async function createResult(
 
 export async function getResult(resultId: number): Promise<ResultResponse> {
   return request<ResultResponse>(`/results/${resultId}`)
+}
+
+export async function getEncryptionKey(testId: number): Promise<EncryptionKeyResponse> {
+  const params = new URLSearchParams({ testId: String(testId) })
+  return request<EncryptionKeyResponse>(`/results/encryption-key?${params.toString()}`)
 }
 
 export async function listResults(testId: number, page = 0, size = 20): Promise<ResultPage> {

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import com.iat.results.entity.IAT;
 import java.util.ArrayList;
 import com.iat.results.dto.ResultPage;
+import com.iat.results.dto.EncryptionKeyResponse;
 
 @RestController
 public class ResultsController {
@@ -54,6 +55,18 @@ public class ResultsController {
         }
         return ResponseEntity.ok(
                 new ResultResponse(testResults));
+    }
+
+    @GetMapping("/results/encryption-key")
+    public ResponseEntity<EncryptionKeyResponse> getEncryptionKey(@RequestParam("testId") Long testId,
+            Authentication authentication) {
+        Jwt jwt = (Jwt) authentication.getPrincipal();
+        Long clientId = jwt.getClaim("client_id");
+        EncryptionKeyResponse key = repositories.getEncryptionKey(testId, clientId);
+        if (key == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(key);
     }
 
     @GetMapping("/results")

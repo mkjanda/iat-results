@@ -1,138 +1,106 @@
-# IAT Results Service
+# IAT Results
 
-Standalone Spring Boot service that owns the results REST façade for Implicit Association Tests.
+Encrypted-results stack for Implicit Association Tests. Three modules:
 
-Authors design and deploy tests with the WPF designer. The main IAT-Server stores the package, generates the administration pages, and accepts administrations. This service stores and returns the encrypted result payloads. It never decrypts them.
-
-Live host for the product: [https://iatsoftware.net](https://iatsoftware.net)
-
-## What it does
-
-- Accepts encrypted result payloads over `POST /results`.
-- Returns individual results or paged lists of results for a test.
-- Enforces ownership: the `client_id` claim in the verified JWT must own the test.
-- Provides idempotent creates via the `Idempotency-Key` header (bound to the authenticated client).
-- Persists into the existing `results` table (AES-GCM ciphertext + RSA-wrapped AES key + tag + nonce).
-
-The service does not:
-
-- Decrypt results for the author.
-- Reset a results password.
-- Deploy or administer tests (that remains the main IAT-Server).
-- Serve the public marketing site.
-
-## Stack
-
-| Piece | Version / detail |
+| Module | Role |
 | --- | --- |
-| Language | Java 21 |
-| Framework | Spring Boot 4.2 |
-| Persistence | JPA / Hibernate, MariaDB / MySQL (`iatserver_db`) |
-| Schema | Flyway migrations + existing `results` table |
-| Security | Spring Security OAuth2 Resource Server, HS256 JWT |
-| Port (local) | 8089 |
+| `iat-results-service` | REST façade. Stores and returns AES-GCM payloads. Never decrypts. |
+| `iat-results-bff` | Browser-facing proxy. Product-key login, HttpOnly session, forwards `/results` with a JWT. |
+| `web` | Vite + React SPA. Decrypts and exports Excel entirely in the browser. |
 
-## API
+Authors design and deploy tests with the WPF designer. The main IAT-Server administers the test and writes the encrypted result row. This stack is how authors later list, unlock, and export those results. The activation email is not the results password. There is no results-password reset.
 
-All endpoints require `Authorization: Bearer <jwt>`.
+Live product host: [https://iatsoftware.net](https://iatsoftware.net)
 
-Minimum JWT claims (verified by the resource server):
+## What never happens on the server
 
-- `client_id` (integer)
-- `iat`, `exp`
+- Decryption of a result payload
+- Receipt of the results password
+- Receipt of plaintext survey or latency data
+- Reset of a results password
 
-### Create a result
+The BFF and the service only see ciphertext, the JWT `client_id`, and (on the BFF) the product key + email used to establish the session.
 
-```
-POST /results
-Idempotency-Key: <uuid>
-Content-Type: application/json
-
-{
-  "testId": 1357,
-  "payload": "<base64>"
-}
-```
-
-`payload` is the Base64 encoding of:
-
-- 256-byte RSA-wrapped AES key
-- 16-byte GCM tag
-- 12-byte nonce
-- ciphertext
-
-Success: `201 Created` with body:
-
-```json
-{
-  "resultId": 42,
-  "testId": 1357,
-  "adminTime": "2026-12-06T16:16:00"
-}
-```
-
-Same `(Idempotency-Key, client_id)` pair returns the existing result. A key already used for a different `testId` is a conflict.
-
-### Retrieve one result
+## Layout
 
 ```
-GET /results/{resultId}
+iat-results-service/   Spring Boot 4.2 / Java 21  — port 8089
+iat-results-bff/       Spring Boot BFF           — port 8090
+web/                   Vite + React 18 + TS SPA  — dev server 3000
 ```
 
-Returns the same shape as the create response, or `404` if the result does not exist or is not owned by the caller.
+## Quick start
 
-### List results for a test
-
-```
-GET /results?testId=1357&page=0&size=20
-```
-
-Returns a page:
-
-```json
-{
-  "content": [ { "resultId": ..., "testId": ..., "adminTime": ... } ],
-  "page": 0,
-  "size": 20,
-  "totalElements": 150
-}
-```
-
-Empty page (not 404) when the test does not exist or is not owned by the caller.
-
-## Configuration
-
-Copy `src/main/resources/application.example.yaml` to `application.yaml` (gitignored) and fill in the placeholders:
-
-- Database password
-- JWT HMAC secret (`spring.security.oauth2.secret`)
-
-The example points at `localhost:3306/iatserver_db` and enables Flyway. Hibernate DDL is disabled; schema is managed by migrations and the existing tables.
-
-Never commit real secrets.
-
-## Build and run
+### Service
 
 ```bash
-./mvnw package
-java -jar target/iat-results-service-0.0.1-SNAPSHOT.jar
-```
-
-Or with the Maven wrapper and a local `application.yaml`:
-
-```bash
+cd iat-results-service
+# copy application.example.yaml → application.yaml and fill DB password + JWT secret
 ./mvnw spring-boot:run
 ```
+
+### BFF
+
+```bash
+cd iat-results-bff
+./mvnw spring-boot:run
+```
+
+The BFF expects the same JWT HMAC secret the service verifies, and a database it can use to look up active clients by product key + email.
+
+### Web
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Vite proxies `/login`, `/logout`, `/session`, and `/results` to `http://localhost:8090`. Sign in with the account product key and email. The BFF sets an HttpOnly session cookie; the browser never holds a JWT. The results password stays in the tab.
+
+`npm test` runs the crypto, scoring, and workbook tests. `npm run build` writes `dist/`.
+
+## API (browser ↔ BFF)
+
+The browser sends the session cookie (`credentials: include`) and no `Authorization` header. A 401 returns the sign-in form.
+
+| Call | Body / query | Success |
+| --- | --- | --- |
+| `POST /login` | `{ productKey, email }` | `204` + session cookie. `productKey` is 20 uppercase letters or digits. |
+| `POST /logout` | | `204`, session cleared |
+| `GET /session` | | `204` when signed in, else `401` |
+| `POST /results` | `Idempotency-Key`, `{ testId, payload }` | `201` `{ resultId, testId, payload, adminTime }` |
+| `GET /results/{resultId}` | | same object, or `404` |
+| `GET /results?testId=&page=&size=` | page is 0-based, size defaults to 20 | `{ content, page, size, totalElements }` |
+
+An unknown or unowned test is an empty page, not a 404.
+
+The BFF turns the session into a Bearer JWT (`client_id`, `iat`, `exp`) and forwards the three `/results` calls to the service. The service enforces ownership from the verified `client_id` only.
+
+### Payload format
+
+`payload` is standard base64. Decoded layout (284-byte header):
+
+1. 256-byte RSA-PKCS#1 v1.5 wrap of a 32-byte AES key
+2. 16-byte AES-GCM tag
+3. 12-byte AES-GCM nonce
+4. AES-GCM ciphertext of a `ResultSet` XML document
+
+## Crypto and Excel
+
+Both run only in the browser. See `web/README.md` for the exact unlock steps (Argon2id → AES-GCM of the RSA params → PKCS#1 unwrap → AES-GCM of the result) and the Greenwald, Nosek & Banaji 2003 improved D scoring used by the SheetJS workbook.
+
+Wrong password fails closed at AES-GCM authentication. The password is cleared from the form and is never retried against the server.
 
 ## Principles
 
 1. Security is a filter, not a controller concern.
-2. The token is proof, not a session.
+2. The token is proof, not a session. The BFF session exists only so the browser does not have to hold the JWT.
 3. Trust only what you verified (`client_id` from claims only).
 4. Least privilege by default.
-5. Fail closed: 401 for bad/missing tokens, 403 only when authenticated but forbidden.
+5. Fail closed: 401 for bad/missing tokens or unknown product key/email; 403/404 only when authenticated but not owner.
 6. Idempotency is bound to the authenticated identity.
-7. Separation of concerns: filter = identity, controller = action, service/repository = persistence.
+7. Separation of concerns: BFF = browser session + proxy, service = persistence + ownership, web = decrypt + display + export.
 
 ## License
 

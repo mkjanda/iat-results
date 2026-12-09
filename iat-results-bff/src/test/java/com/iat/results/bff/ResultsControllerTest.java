@@ -34,6 +34,7 @@ import org.springframework.web.client.RestClientResponseException;
 import com.iat.results.bff.auth.ClientSession;
 import com.iat.results.bff.client.ResultsServiceClient;
 import com.iat.results.bff.dto.CreateResultRequest;
+import com.iat.results.bff.dto.EncryptionKeyResponse;
 import com.iat.results.bff.dto.ResultPage;
 import com.iat.results.bff.dto.ResultResponse;
 
@@ -88,6 +89,28 @@ class ResultsControllerTest {
 		mockMvc.perform(get("/results/42").session(signedIn()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.resultId").value(42));
+	}
+
+	@Test
+	void getEncryptionKeyForwardsTheCall() throws Exception {
+		when(resultsService.getEncryptionKey("Bearer " + validJwt(), 1357))
+				.thenReturn(ResponseEntity.ok(new EncryptionKeyResponse(1357, "c2FsdA==", "bm9uY2U=", "dGFn", "Y2lwaGVy")));
+
+		mockMvc.perform(get("/results/encryption-key").session(signedIn()).param("testId", "1357"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.testId").value(1357))
+				.andExpect(jsonPath("$.salt").value("c2FsdA=="))
+				.andExpect(jsonPath("$.nonce").value("bm9uY2U="))
+				.andExpect(jsonPath("$.tag").value("dGFn"))
+				.andExpect(jsonPath("$.encRsaParams").value("Y2lwaGVy"));
+	}
+
+	@Test
+	void getEncryptionKeyWithoutASessionDoesNotCallTheService() throws Exception {
+		mockMvc.perform(get("/results/encryption-key").param("testId", "1357"))
+				.andExpect(status().isUnauthorized());
+
+		verifyNoInteractions(resultsService);
 	}
 
 	@Test

@@ -43,7 +43,7 @@ An unknown or unowned test is an empty page, not a 404.
 
 These match `IAT.Core.Services.CryptoService` and the server's `EncryptedResultSet.encryptResults`.
 
-The result row does not contain the RSA private key. The test's `Crypt` / `RSACryptoParams` envelope does: base64 `Salt` (16 bytes), `Nonce` (12), `Tag` (16), and `EncRsaParams`. Paste that XML or the same fields as JSON when prompted. It stays in memory with the token.
+The result row does not contain the RSA private key. Unlock asks the results service for that test's `Crypt` envelope: base64 `Salt` (16 bytes), `Nonce` (12), `Tag` (16), and `EncRsaParams`. The service returns that ciphertext only for a test owned by the signed-in client. It stays in memory with the unlocked key.
 
 Unlock:
 
