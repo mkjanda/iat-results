@@ -13,7 +13,7 @@
 
 	<groupId>com.iat</groupId>
 	<artifactId>iat-results</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.0.1</version>
 	<packaging>pom</packaging>
 	<name>iat-results</name>
 	<description>IAT results service and BFF</description>

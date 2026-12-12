@@ -24,7 +24,7 @@ The BFF and the service only see ciphertext, the JWT `client_id`, and (on the BF
 ## Layout
 
 ```
-iat-results-service/   Spring Boot 4.2 / Java 21  — port 8089
+iat-results-service/   Spring Boot 4.2 / Java 25  — port 8089
 iat-results-bff/       Spring Boot BFF           — port 8090
 web/                   Vite + React 18 + TS SPA  — dev server 3000
 ```
@@ -56,9 +56,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Vite proxies `/login`, `/logout`, `/session`, and `/results` to `http://localhost:8090`. Sign in with the account product key and email. The BFF sets an HttpOnly session cookie; the browser never holds a JWT. The results password stays in the tab.
+Open http://localhost:3000. The browser calls the BFF under `/bff-api`. Vite strips that prefix and proxies the request to `http://localhost:8090`. Sign in with the account product key and email. The BFF sets an HttpOnly session cookie; the browser never holds a JWT. The results password stays in the tab.
 
-`npm test` runs the crypto, scoring, and workbook tests. `npm run build` writes `dist/`.
+`npm run build` writes the static site to `web/dist/`. `npm run preview` serves it at http://localhost:4173 with the same BFF proxy. `npm test` runs the crypto, scoring, and workbook tests.
 
 ## API (browser ↔ BFF)
 
@@ -66,12 +66,12 @@ The browser sends the session cookie (`credentials: include`) and no `Authorizat
 
 | Call | Body / query | Success |
 | --- | --- | --- |
-| `POST /login` | `{ productKey, email }` | `204` + session cookie. `productKey` is 20 uppercase letters or digits. |
-| `POST /logout` | | `204`, session cleared |
-| `GET /session` | | `204` when signed in, else `401` |
-| `POST /results` | `Idempotency-Key`, `{ testId, payload }` | `201` `{ resultId, testId, payload, adminTime }` |
-| `GET /results/{resultId}` | | same object, or `404` |
-| `GET /results?testId=&page=&size=` | page is 0-based, size defaults to 20 | `{ content, page, size, totalElements }` |
+| `POST /bff-api/login` | `{ productKey, email }` | `204` + session cookie. `productKey` is 20 uppercase letters or digits. |
+| `POST /bff-api/logout` | | `204`, session cleared |
+| `GET /bff-api/session` | | `204` when signed in, else `401` |
+| `POST /bff-api/results` | `Idempotency-Key`, `{ testId, payload }` | `201` `{ resultId, testId, payload, adminTime }` |
+| `GET /bff-api/results/{resultId}` | | same object, or `404` |
+| `GET /bff-api/results?testId=&page=&size=` | page is 0-based, size defaults to 20 | `{ content, page, size, totalElements }` |
 
 An unknown or unowned test is an empty page, not a 404.
 

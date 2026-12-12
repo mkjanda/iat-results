@@ -11,11 +11,20 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Vite proxies `/login`, `/logout`, `/session`, and `/results` to `http://localhost:8090`. Sign in with the account product key and email. The BFF sets an HttpOnly session cookie. The browser does not send a JWT, and the results password is not sent.
+Open http://localhost:3000. The browser calls `/bff-api/login`, `/bff-api/logout`, `/bff-api/session`, and `/bff-api/results`. Vite strips `/bff-api` and forwards those requests to `http://localhost:8090`. Sign in with the account product key and email. The BFF sets an HttpOnly session cookie. The browser does not send a JWT, and the results password is not sent.
 
-`npm test` runs the crypto, scoring, and workbook tests. `npm run build` writes `dist/`.
+`npm test` runs the crypto, scoring, and workbook tests.
 
-To point the dev proxy at another BFF, set `VITE_BFF_URL` in the environment before `npm run dev`. Leave it unset so the cookie stays on the dev server's origin. A built SPA on another origin needs that host to forward the cookie. Decrypted results stay in memory for the tab. A reload keeps the session and drops the plaintext.
+## Static site
+
+```bash
+npm run build
+npm run preview
+```
+
+`npm run build` writes the static site to `dist/`: `index.html` plus the hashed CSS and JavaScript. `npm run preview` serves that folder at http://localhost:4173 and forwards `/bff-api` to the BFF, same as the dev server. Leave `VITE_BFF_URL` unset for that setup so the session cookie stays on the preview origin.
+
+A host that serves `dist/` itself should forward `/bff-api` to the BFF and strip that prefix. Set `VITE_BFF_URL` before `npm run build` only when the files are hosted on a different origin from the BFF. Decrypted results stay in memory for the tab. A reload keeps the session and drops the plaintext.
 
 ## API
 
@@ -23,12 +32,12 @@ The browser sends the session cookie (`credentials: include`) and no `Authorizat
 
 | Call | Body / query | Success |
 | --- | --- | --- |
-| `POST /login` | `{ productKey, email }` | `204` and a session cookie. `productKey` is 20 uppercase letters or digits. |
-| `POST /logout` | | `204`, session cleared |
-| `GET /session` | | `204` when the cookie is signed in, otherwise `401` |
-| `POST /results` | `Idempotency-Key`, `{ testId, payload }` | `201` `{ resultId, testId, payload, adminTime }` |
-| `GET /results/{resultId}` | | same object, or `404` |
-| `GET /results?testId=&page=&size=` | page is 0-based, size defaults to 20 | `{ content, page, size, totalElements }` |
+| `POST /bff-api/login` | `{ productKey, email }` | `204` and a session cookie. `productKey` is 20 uppercase letters or digits. |
+| `POST /bff-api/logout` | | `204`, session cleared |
+| `GET /bff-api/session` | | `204` when the cookie is signed in, otherwise `401` |
+| `POST /bff-api/results` | `Idempotency-Key`, `{ testId, payload }` | `201` `{ resultId, testId, payload, adminTime }` |
+| `GET /bff-api/results/{resultId}` | | same object, or `404` |
+| `GET /bff-api/results?testId=&page=&size=` | page is 0-based, size defaults to 20 | `{ content, page, size, totalElements }` |
 
 An unknown or unowned test is an empty page, not a 404.
 

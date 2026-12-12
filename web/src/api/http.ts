@@ -1,5 +1,6 @@
 export function apiBase(): string {
-  return (import.meta.env.VITE_BFF_URL ?? '').replace(/\/$/, '')
+  const origin = (import.meta.env.VITE_BFF_URL ?? '').replace(/\/$/, '')
+  return `${origin}/bff-api`
 }
 
 export async function problemMessage(response: Response): Promise<string> {
